@@ -11,9 +11,9 @@ Assess building damage after natural disasters from satellite imagery, and estim
 ![Data](https://img.shields.io/badge/Data-xBD%20%7C%20USGS-2C62A0)
 
 <p align="center">
-  <img src="assets/sample_pre_disaster.png" width="32%" alt="Satellite image before Hurricane Florence">
-  <img src="assets/sample_post_disaster.png" width="32%" alt="Same area after Hurricane Florence">
-  <img src="assets/model_output.png" width="32%" alt="Model output: buildings coloured by damage class">
+  <img src="assets/satellite-before-hurricane.png" width="32%" alt="Satellite image before Hurricane Florence">
+  <img src="assets/satellite-after-hurricane.png" width="32%" alt="Same area after Hurricane Florence">
+  <img src="assets/model-output-damage-map.png" width="32%" alt="Model output: buildings coloured by damage class">
 </p>
 <p align="center"><sub><b>Before</b> · <b>After</b> · <b>Model output</b>: every building outlined and coloured by predicted damage level</sub></p>
 
@@ -78,17 +78,17 @@ flowchart LR
 | Earthquake depth (USGS, past 30 days) | Accuracy within depth range | **0.96** |
 
 <p align="center">
-  <img src="assets/01_class_distribution_and_splits_c025.png" width="70%" alt="Building counts per damage class">
+  <img src="assets/building-counts-by-damage-class.png" width="70%" alt="Building counts per damage class">
 </p>
 <p align="center"><sub>Class balance across disasters: most buildings are undamaged, which makes the damaged classes harder to learn</sub></p>
 
 <p align="center">
-  <img src="assets/03_inspect_and_mask_c004.png" width="60%" alt="Damage class colour legend"><br/>
-  <img src="assets/03_inspect_and_mask_c032.png" width="45%" alt="Predicted building footprints">
+  <img src="assets/damage-class-legend.png" width="60%" alt="Damage class colour legend"><br/>
+  <img src="assets/predicted-building-footprints.png" width="45%" alt="Predicted building footprints">
 </p>
 
 <p align="center">
-  <img src="assets/12_earthquake_magnitude_depth_prediction_c042.png" width="80%" alt="Earthquake locations in the training data">
+  <img src="assets/earthquake-locations-and-predictions.png" width="80%" alt="Earthquake locations in the training data">
 </p>
 
 ## Repository structure
