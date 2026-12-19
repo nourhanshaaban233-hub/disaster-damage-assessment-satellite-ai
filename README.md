@@ -1,4 +1,4 @@
-# 🌍 Seismic Intelligence Platform
+﻿# 🌍 Seismic Intelligence Platform
 
 **Graduation project · B.Sc. Data Science, Alexandria University (2024)**
 
@@ -120,8 +120,8 @@ seismic-intelligence-platform/
 ## How to run
 
 ```bash
-git clone https://github.com/nourhanshaaban233-hub/seismic-intelligence-platform.git
-cd seismic-intelligence-platform
+git clone https://github.com/nourhanshaaban233-hub/disaster-damage-assessment-satellite-ai.git
+cd disaster-damage-assessment-satellite-ai
 pip install -r requirements.txt
 jupyter lab notebooks/
 ```
