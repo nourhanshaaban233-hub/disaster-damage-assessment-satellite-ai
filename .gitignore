@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+.venv/
+venv/
+.env
+
+# Data and models (too large for Git)
+*.npy
+*.pth
+*.pth.tar
+*.h5
+*.joblib
+*.pkl
+data/raw/
+*.zip
+
+# OS
+.DS_Store
+Thumbs.db
