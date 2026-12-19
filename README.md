@@ -94,14 +94,15 @@ flowchart LR
 ## Repository structure
 
 ```
-seismic-intelligence-platform/
+disaster-damage-assessment-satellite-ai/
+├── earthquake-magnitude-depth-prediction/   # earthquake model + its README
 ├── src/
 │   ├── model/        # Siamese U-Net and a lighter damage U-Net
 │   ├── data/         # raster label visualisation
 │   ├── train/        # sharded dataset loader, training utilities
 │   ├── eval/         # building-level evaluation (polygon IoU matching)
 │   └── inference/    # inference dataset
-├── notebooks/        # 01–11 damage pipeline, 12 earthquake model
+├── notebooks/        # 01–11 damage pipeline (+ guide README)
 ├── constants/        # label map and disaster splits
 └── assets/           # images used in this README
 ```
@@ -115,7 +116,9 @@ seismic-intelligence-platform/
 | `08_inference` · `09_predict` | Run the trained model on new tiles |
 | `10_eval_building_level` | Building-level metrics |
 | `11_flask_app` | Serve predictions from a Flask endpoint |
-| `12_earthquake_magnitude_depth_prediction` | Random Forest for magnitude and depth |
+
+
+📖 **Dedicated READMEs:** [Damage-assessment notebook guide](notebooks/README.md) · [Earthquake magnitude & depth project](earthquake-magnitude-depth-prediction/README.md)
 
 ## How to run
 
