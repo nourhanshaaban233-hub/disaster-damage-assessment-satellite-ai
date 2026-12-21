@@ -1,6 +1,6 @@
 # 🌐 Earthquake Magnitude & Depth Estimation
 
-**Given where and when a seismic event happens, how strong and how deep is it likely to be?** This is the second module of the [Seismic Intelligence Platform](../README.md). A Random Forest trained on millions of historical earthquake records predicts magnitude and depth, and is then tested on the **last 30 days of live USGS data**.
+**Given where and when a seismic event happens, how strong and how deep is it likely to be?** This is a team module of the [Seismic Intelligence Platform](../README.md). A Random Forest trained on millions of historical earthquake records predicts magnitude and depth, and is then tested on the **last 30 days of live USGS data**.
 
 ![Python](https://img.shields.io/badge/Python-3.10-3776AB?logo=python&logoColor=white)
 ![scikit-learn](https://img.shields.io/badge/scikit--learn-Random%20Forest-F7931E?logo=scikitlearn&logoColor=white)

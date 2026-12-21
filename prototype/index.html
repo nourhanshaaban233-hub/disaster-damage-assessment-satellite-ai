@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Seismic Intelligence Platform</title>
+<meta name="description" content="Interactive prototype: live earthquakes, satellite damage assessment, building risk and a response report.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Open+Sans:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top"><div class="in">
+  <a class="brand" href="#overview">Seismic Intelligence</a>
+  <nav aria-label="Sections" id="nav"></nav>
+</div></header>
+
+<main>
+<!-- OVERVIEW -->
+<section class="view" id="overview">
+  <div class="hero">
+    <div>
+      <h1>Know where it shook, what broke and where to go first.</h1>
+      <p>One platform for the hours after a disaster: watch earthquakes live, turn satellite images into a building-by-building damage map, estimate building risk, and hand responders one report.</p>
+      <div class="row"><a class="btn p" href="#damage">Assess a neighbourhood</a><a class="btn" href="#monitor">Open the live map</a></div>
+    </div>
+    <div class="pair" role="img" aria-label="Left half: satellite image after a wildfire. Right half: model prediction, destroyed buildings in pink and undamaged in green.">
+      <img src="img/fire-after.jpg" alt=""><img src="img/fire-after-prediction.jpg" alt="">
+      <i style="left:10px">Satellite image</i><i style="right:10px">Model prediction</i>
+    </div>
+  </div>
+  <h2>The full cycle</h2>
+  <ol class="cycle">
+    <li><a href="#monitor"><b>1</b><h3>Monitor</h3><p>Live USGS feed: where, how strong, how deep.</p></a></li>
+    <li><a href="#damage"><b>2</b><h3>Assess</h3><p>Before and after images become a damage map.</p></a></li>
+    <li><a href="#risk"><b>3</b><h3>Estimate risk</h3><p>Building structure gives damage grade, height and floors left.</p></a></li>
+    <li><a href="#magnitude"><b>4</b><h3>Look ahead</h3><p>Which magnitude range is typical for a place.</p></a></li>
+    <li><a href="#report"><b>5</b><h3>Respond</h3><p>One report with priority zones for the field team.</p></a></li>
+  </ol>
+  <div class="mine">
+    <h2>My part: satellite damage assessment</h2>
+    <p style="max-width:76ch;margin-top:8px">This was a team graduation project. I was responsible for step 2: preparing the xBD satellite data, implementing the Siamese U-Net layer by layer in PyTorch instead of calling a ready-made segmentation library, training it in two stages, and checking the predictions.</p>
+    <div class="facts" style="margin:18px 0">
+      <div><b>36</b><span>convolution layers written out in code</span></div>
+      <div><b>3.73 M</b><span>parameters, trained from scratch</span></div>
+      <div><b>320</b><span>epochs over 13 days</span></div>
+      <div><b>850,000+</b><span>labelled buildings in xBD</span></div>
+    </div>
+    <a class="btn p" href="#model">Walk through the network</a>
+  </div>
+  <h2>Questions</h2>
+  <details open><summary>Is this the real system?</summary><p>It is a front-end prototype of the platform. The earthquake feed is live. The wildfire damage map is a real prediction saved from our trained model. The building-risk and magnitude pages use simple demonstration rules, marked as such, because the trained models are not hosted here.</p></details>
+  <details><summary>Why compare two images instead of one?</summary><p>One image shows what a roof looks like. Two images of the same place show what changed, and change is what separates an old building from a damaged one.</p></details>
+  <details><summary>What was the original stack?</summary><p>React, TypeScript, Tailwind and Mapbox for the interface; Flask APIs in Python; PyTorch, scikit-learn and XGBoost for the models.</p></details>
+  <details><summary>Where does the data come from?</summary><p>Satellite images and labels: the xBD dataset. Earthquakes: USGS. Building structure: the 2015 Gorkha, Nepal survey.</p></details>
+</section>
+
+<!-- MONITOR -->
+<section class="view" id="monitor">
+  <div class="head"><div><h2>Live earthquake monitor</h2><p>Every magnitude 2.5+ event reported by USGS in the last 30 days. Click a circle to follow that event.</p></div><span class="tag real" id="feed">Loading USGS feed…</span></div>
+  <div class="row" style="margin-bottom:16px">
+    <div class="seg" id="win" role="group" aria-label="Time window"></div>
+    <label class="row sm">Region <select id="cont"></select></label>
+    <label class="row sm">Minimum magnitude <select id="minm"><option value="2.5">2.5</option><option value="4" selected>4</option><option value="5">5</option><option value="6">6</option></select></label>
+  </div>
+  <div class="kpis" id="mk"></div>
+  <div class="grid split">
+    <div class="card"><svg class="map" id="map" viewBox="0 5 360 145" role="img" aria-label="World map of recent earthquakes"></svg>
+      <div class="legend" style="margin-top:10px"><span>Circle size shows magnitude</span><span id="mapn"></span></div></div>
+    <div class="card" id="evt"></div>
+  </div>
+  <div class="grid g3" style="margin-top:16px">
+    <div class="card"><h3>Events by region</h3><div class="bars" id="bc"></div><p class="mut sm" style="margin-top:10px">Regions are estimated from coordinates.</p></div>
+    <div class="card"><h3>Events by magnitude</h3><div class="bars" id="bm"></div></div>
+    <div class="card"><h3>Events per day</h3><div class="cols" id="bd"></div><div class="axis" id="bda"></div></div>
+  </div>
+  <div class="card" style="margin-top:16px"><h3 style="margin-bottom:8px">Latest 30 events</h3><div class="scroll"><table><thead><tr><th>Time (UTC)</th><th>Place</th><th class="n">Magnitude</th><th class="n">Depth</th><th>Region</th></tr></thead><tbody id="lt"></tbody></table></div></div>
+</section>
+
+<!-- DAMAGE -->
+<section class="view" id="damage">
+  <div class="head"><div><h2>Satellite damage assessment</h2><p>Choose an image pair, run the assessment, then drag the handle to compare.</p></div><a class="btn" href="#model">How the network works</a></div>
+  <div class="picks" id="picks"></div>
+  <div id="up" class="card" hidden style="margin-bottom:16px"><div class="grid g2">
+    <label class="f">Image before the event<input type="file" accept="image/*" id="f0"></label>
+    <label class="f">Image after the event<input type="file" accept="image/*" id="f1"></label></div>
+    <p class="mut sm" style="margin-top:10px">Your images stay in this browser. The trained model is not hosted here, so you can compare them but they are not scored.</p></div>
+  <div class="grid split">
+    <div>
+      <div class="cmp" id="cmp">
+        <img class="a" alt=""><img class="b" alt=""><svg viewBox="0 0 600 600" id="hot" aria-hidden="true"></svg>
+        <div class="tiles" id="tiles" hidden></div><div class="ln"></div>
+        <span class="lb" style="left:10px" id="la"></span><span class="lb" style="right:10px" id="lb"></span>
+        <input type="range" min="0" max="100" value="50" id="rng" aria-label="Move the divider between the two images">
+      </div>
+      <div class="row" style="margin-top:12px"><div class="seg" id="mode" role="group" aria-label="What to compare"></div></div>
+      <div class="legend" style="margin-top:12px" id="leg"></div>
+    </div>
+    <div class="stack"><div class="card"><div class="row" style="justify-content:space-between"><h3>Assessment</h3><button class="btn p" id="run">Run assessment</button></div><ol class="steps" id="steps"></ol></div><div class="card" id="res" aria-live="polite"></div></div>
+  </div>
+</section>
+
+<!-- MODEL -->
+<section class="view" id="model">
+  <div class="head"><div><h2>Inside the Siamese U-Net</h2><p>Both images pass through the same U-Net with shared weights. At every level the network subtracts the two feature maps, and the damage branch learns from that difference. Click any layer.</p></div><button class="btn p" id="play">Play a forward pass</button></div>
+  <div class="grid split">
+    <div class="card"><div class="net" id="net"></div></div>
+    <div class="card side" id="ld" aria-live="polite"></div>
+  </div>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card"><h3>Trained in two stages</h3><div class="scroll"><table><thead><tr><th></th><th>1. Find buildings</th><th>2. Grade damage</th></tr></thead><tbody>
+      <tr><th>Epochs</th><td>250</td><td>70</td></tr><tr><th>Learning rate</th><td>0.01</td><td>0.005</td></tr><tr><th>Batch size</th><td>32</td><td>32</td></tr>
+      <tr><th>Loss mix (before, after, damage)</th><td>0.5, 0.5, 0</td><td>0, 0, 1</td></tr><tr><th>Class weights</th><td>1, 15</td><td>1, 35, 70, 150, 120</td></tr></tbody></table></div>
+      <p class="mut sm" style="margin-top:10px">The network first learns where buildings are. The segmentation loss is then switched off, so the second stage optimises only damage. High class weights make up for rare damaged buildings.</p></div>
+    <div class="card"><h3>Results</h3><div class="scroll"><table><thead><tr><th>Task</th><th class="n">Train F1</th><th class="n">Validation F1</th><th class="n">Validation accuracy</th></tr></thead><tbody>
+      <tr><td>Building segmentation</td><td class="n">0.75</td><td class="n">0.74</td><td class="n">98%</td></tr><tr><td>Damage, harmonic mean of 4 classes</td><td class="n">0.71</td><td class="n">0.60</td><td class="n">91%</td></tr></tbody></table></div>
+      <p class="mut sm" style="margin-top:10px">Figures from the final presentation. The best saved checkpoint reached 0.62 validation F1 on damage. Accuracy looks high because most pixels are background, so F1 is the honest measure.</p></div>
+  </div>
+  <p class="mut sm" style="margin-top:16px;max-width:90ch">Design credit: the architecture and part of the code follow Microsoft's open-source building damage assessment project (MIT License). See the <a href="https://github.com/nourhanshaaban233-hub/disaster-damage-assessment-satellite-ai/blob/main/THIRD_PARTY_NOTICES.md">third-party notices</a>.</p>
+</section>
+
+<!-- RISK -->
+<section class="view" id="risk">
+  <div class="head"><div><h2>Building risk</h2><p>Describe a building to estimate its damage grade, then its height and floors after a strong earthquake. Each answer feeds the next one.</p></div><span class="tag">Demonstration rules, not the trained models</span></div>
+  <div class="grid split">
+    <form class="card" id="rf"><div class="grid g3">
+      <label class="f">Main structure<select name="mat"><option value="3">Mud mortar and stone</option><option value="2.4">Adobe or mud</option><option value="1.5">Cement mortar and brick</option><option value="1.2">Timber</option><option value=".4">Engineered reinforced concrete</option></select></label>
+      <label class="f">Foundation<select name="fnd"><option value="1">Mud mortar and stone</option><option value=".5">Cement and stone or brick</option><option value="0">Reinforced concrete</option></select></label>
+      <label class="f">Roof<select name="roof"><option value=".5">Heavy: tile, slate or stone</option><option value=".2">Light: bamboo or timber</option><option value="0">Reinforced concrete</option></select></label>
+      <label class="f">Age in years<input type="number" name="age" value="30" min="0" max="200"></label>
+      <label class="f">Floors before<input type="number" name="fl" value="3" min="1" max="9"></label>
+      <label class="f">Height before (ft)<input type="number" name="ht" value="21" min="6" max="99"></label>
+    </div><div class="row" style="margin-top:16px"><button class="btn" type="button" id="csv">Score 8 sample buildings</button></div></form>
+    <div class="card" id="ro" aria-live="polite"></div>
+  </div>
+  <div class="card" id="rt" hidden style="margin-top:16px"></div>
+  <div class="card" style="margin-top:16px"><h3>What the team's trained models scored</h3><div class="scroll"><table><thead><tr><th>Prediction</th><th>Best model</th><th>Compared with</th><th class="n">Score</th></tr></thead><tbody>
+    <tr><td>Damage grade</td><td>XGBoost, tuned</td><td>Random forest 0.64, logistic regression 0.60</td><td class="n">F1 micro 0.72</td></tr>
+    <tr><td>Height after</td><td>XGBoost, tuned</td><td>Random forest 0.51</td><td class="n">R² 0.68</td></tr>
+    <tr><td>Floors after</td><td>Deep neural network</td><td>Logistic regression 0.84, random forest 0.83</td><td class="n">R² 0.90</td></tr></tbody></table></div></div>
+</section>
+
+<!-- MAGNITUDE -->
+<section class="view" id="magnitude">
+  <div class="head"><div><h2>Magnitude range</h2><p>Places that shake often tend to shake again in a similar range. Click the map or choose a city to see the range recorded nearby in the last 30 days.</p></div><span class="tag">Live nearby events, not the trained model</span></div>
+  <div class="row" style="margin-bottom:14px" id="cities"></div>
+  <div class="grid split"><div class="card"><svg class="map" id="map2" viewBox="0 5 360 145" role="img" aria-label="Click to choose a location"></svg></div><div class="card" id="mo" aria-live="polite"></div></div>
+  <p class="mut sm" style="margin-top:14px;max-width:85ch">The team's Random Forest used time, latitude and longitude, trained on historical records. It put 83% of events in the right magnitude range. This describes typical activity; nobody can predict a specific earthquake.</p>
+</section>
+
+<!-- REPORT -->
+<section class="view" id="report">
+  <div class="head noprint"><div><h2>Situation report</h2><p>Built from what you did on the other pages.</p></div><button class="btn p" onclick="print()">Print or save as PDF</button></div>
+  <div class="rep" id="rep"></div>
+</section>
+</main>
+<div id="tip" role="tooltip"></div>
+<footer><div>Graduation project, B.Sc. Data Science, Alexandria University, 2024. Damage assessment by <a href="https://www.linkedin.com/in/nourhan-aly-el-deweek-09853a221">Nourhan Aly El-Deweek</a>. <a href="https://github.com/nourhanshaaban233-hub/disaster-damage-assessment-satellite-ai">Code on GitHub</a>. Imagery: xBD dataset. Earthquakes: USGS. Not for emergency use.</div></footer>
+<script src="data/demo-data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

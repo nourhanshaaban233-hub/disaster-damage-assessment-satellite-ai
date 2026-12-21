@@ -97,16 +97,16 @@ The model is in `src/model/end_to_end_Siam_UNet.py`. The notebook covers paramet
 
 ### ④ 08–10 · Predict and evaluate
 
-- **08 · Inference** and **09 · Predict** run the trained checkpoint on held-out and new tiles. **Damage F1 = 0.62.**
+- **08 · Inference** and **09 · Predict** load the best checkpoint (epoch 279, **validation damage F1 0.62**) and run it on tiles.
 - **10 · Building-level evaluation**: pixel accuracy isn't what responders need, so predicted masks are **polygonised and matched to real buildings by IoU**, then precision, recall and F1 are reported per damage class (`src/eval/eval_building_level.py`).
 
 <p align="center">
   <img src="../assets/evaluation-test-tile.png" width="40%" alt="Test tile with corner cases used to check the evaluation">
-  <img src="../assets/predicted-damage-map-neighbourhood.png" width="45%" alt="Predicted damage map for a neighbourhood">
+  <img src="../prototype/img/fire-after-prediction.jpg" width="40%" alt="Real model prediction for a wildfire neighbourhood">
 </p>
 
 ### ⑤ 11 · Flask app
-A minimal Flask endpoint that loads the trained model and returns a damage prediction for an uploaded image, the bridge from notebook to a usable tool.
+A minimal Flask endpoint that loads a trained checkpoint and accepts an uploaded image: a first sketch of the bridge from notebook to a usable tool. The response body is still a placeholder.
 
 ## Source modules used by the notebooks
 
