@@ -2,9 +2,7 @@
 
 The damage-assessment module of the [Seismic Intelligence Platform](../README.md), stage by stage. Run the notebooks in order: each one produces what the next one reads.
 
-![PyTorch](https://img.shields.io/badge/PyTorch-Siamese%20U--Net-EE4C2C?logo=pytorch&logoColor=white)
-![Data](https://img.shields.io/badge/Data-xBD%20%2F%20xView2-2C62A0)
-![F1](https://img.shields.io/badge/Damage%20F1-0.62-0A7D70)
+*PyTorch · xBD satellite data (xView2 challenge)*
 
 ---
 

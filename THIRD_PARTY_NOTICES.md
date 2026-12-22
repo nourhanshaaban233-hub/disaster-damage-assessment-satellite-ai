@@ -2,7 +2,7 @@ Third-party code notice
 =======================
 
 The following files are adapted from Microsoft's open-source project
-"nlrc-building-damage-assessment" (https://github.com/microsoft/nlrc-building-damage-assessment)
+"nlrc-building-damage-assessment" (now at https://github.com/microsoft/building-damage-assessment-cnn-siamese)
 and keep their original copyright headers:
 
 - src/model/end_to_end_Siam_UNet.py
