@@ -15,7 +15,7 @@ How the damage-assessment network in the [Seismic Intelligence Platform](../READ
 ## The whole network
 
 ```mermaid
-%%{init: {'theme':'base','flowchart':{'curve':'basis','htmlLabels':true},'themeVariables':{'fontFamily':'Segoe UI, Inter, Helvetica, Arial, sans-serif','fontSize':'14px','primaryColor':'#D7F2EE','primaryBorderColor':'#0A7D70','primaryTextColor':'#053B35','secondaryColor':'#E4E1FA','secondaryBorderColor':'#5A48C2','secondaryTextColor':'#2A1F72','tertiaryColor':'#FDF1D2','tertiaryBorderColor':'#C98A0B','tertiaryTextColor':'#5C3E00','lineColor':'#7A8BA0','clusterBkg':'#F4F7FB','clusterBorder':'#B8C4D6','edgeLabelBackground':'#FFFFFF','actorBkg':'#D7F2EE','actorBorder':'#0A7D70','actorTextColor':'#053B35','signalColor':'#5A6B80','noteBkgColor':'#FDF1D2','noteBorderColor':'#C98A0B','labelBoxBkgColor':'#E4E1FA','cScale0':'#0A7D70','cScale1':'#5A48C2','cScale2':'#E07A5F','cScale3':'#2C62A0','cScale4':'#C98A0B','cScale5':'#C2477D','cScale6':'#4C8A2B','cScale7':'#0E9AA7','cScaleLabel0':'#ffffff','cScaleLabel1':'#ffffff','cScaleLabel2':'#ffffff','cScaleLabel3':'#ffffff','cScaleLabel4':'#ffffff','cScaleLabel5':'#ffffff','cScaleLabel6':'#ffffff','cScaleLabel7':'#ffffff'}}}%%
+%%{init: {'theme':'base','flowchart':{'curve':'basis','htmlLabels':true},'themeVariables':{'fontSize':'14px','primaryColor':'#D7F2EE','primaryBorderColor':'#0A7D70','primaryTextColor':'#053B35','secondaryColor':'#E4E1FA','secondaryBorderColor':'#5A48C2','secondaryTextColor':'#2A1F72','tertiaryColor':'#FDF1D2','tertiaryBorderColor':'#C98A0B','tertiaryTextColor':'#5C3E00','lineColor':'#7A8BA0','clusterBkg':'#F4F7FB','clusterBorder':'#B8C4D6','edgeLabelBackground':'#FFFFFF','actorBkg':'#D7F2EE','actorBorder':'#0A7D70','actorTextColor':'#053B35','signalColor':'#5A6B80','noteBkgColor':'#FDF1D2','noteBorderColor':'#C98A0B','labelBoxBkgColor':'#E4E1FA','cScale0':'#0A7D70','cScale1':'#5A48C2','cScale2':'#E07A5F','cScale3':'#2C62A0','cScale4':'#C98A0B','cScale5':'#C2477D','cScale6':'#4C8A2B','cScale7':'#0E9AA7','cScaleLabel0':'#ffffff','cScaleLabel1':'#ffffff','cScaleLabel2':'#ffffff','cScaleLabel3':'#ffffff','cScaleLabel4':'#ffffff','cScaleLabel5':'#ffffff','cScaleLabel6':'#ffffff','cScaleLabel7':'#ffffff'}}}%%
 flowchart TB
     X1[Before tile<br/>3 × 256 × 256] --> E1[Encoder<br/>16 → 32 → 64 → 128]
     X2[After tile<br/>3 × 256 × 256] --> E2[Encoder<br/>16 → 32 → 64 → 128]
@@ -41,16 +41,24 @@ flowchart TB
 
 Everything is made from one small block, written out by hand and reused 13 times:
 
-```python
-def _block(in_channels, features, name):
-    return nn.Sequential(OrderedDict([
-        (name + "conv1", nn.Conv2d(in_channels, features, kernel_size=3, padding=1, bias=False)),
-        (name + "norm1", nn.BatchNorm2d(features)),
-        (name + "relu1", nn.ReLU(inplace=True)),
-        (name + "conv2", nn.Conv2d(features, features, kernel_size=3, padding=1, bias=False)),
-        (name + "norm2", nn.BatchNorm2d(features)),
-        (name + "relu2", nn.ReLU(inplace=True)),
-    ]))
+```mermaid
+%%{init: {'theme':'base','flowchart':{'curve':'basis','htmlLabels':true},'themeVariables':{'fontSize':'14px','primaryColor':'#D7F2EE','primaryBorderColor':'#0A7D70','primaryTextColor':'#053B35','secondaryColor':'#E4E1FA','secondaryBorderColor':'#5A48C2','secondaryTextColor':'#2A1F72','tertiaryColor':'#FDF1D2','tertiaryBorderColor':'#C98A0B','tertiaryTextColor':'#5C3E00','lineColor':'#7A8BA0','clusterBkg':'#F4F7FB','clusterBorder':'#B8C4D6','edgeLabelBackground':'#FFFFFF','actorBkg':'#D7F2EE','actorBorder':'#0A7D70','actorTextColor':'#053B35','signalColor':'#5A6B80','noteBkgColor':'#FDF1D2','noteBorderColor':'#C98A0B','labelBoxBkgColor':'#E4E1FA','cScale0':'#0A7D70','cScale1':'#5A48C2','cScale2':'#E07A5F','cScale3':'#2C62A0','cScale4':'#C98A0B','cScale5':'#C2477D','cScale6':'#4C8A2B','cScale7':'#0E9AA7','cScaleLabel0':'#ffffff','cScaleLabel1':'#ffffff','cScaleLabel2':'#ffffff','cScaleLabel3':'#ffffff','cScaleLabel4':'#ffffff','cScaleLabel5':'#ffffff','cScaleLabel6':'#ffffff','cScaleLabel7':'#ffffff'}}}%%
+flowchart LR
+    S0["<b>Input</b><br/>Channels in"]
+    S1["<b>Convolution</b><br/>3 × 3, padding 1"]
+    S2["<b>Batch norm</b><br/>and ReLU"]
+    S3["<b>Convolution</b><br/>3 × 3, padding 1"]
+    S4["<b>Batch norm</b><br/>and ReLU"]
+    S5["<b>Output</b><br/>Same size<br/>new channels"]
+    S0 --> S1 --> S2 --> S3 --> S4 --> S5
+    classDef k0 fill:#D7F2EE,stroke:#0A7D70,stroke-width:1.5px,color:#053B35
+    class S0 k0
+    classDef k1 fill:#FDF1D2,stroke:#C98A0B,stroke-width:1.5px,color:#5C3E00
+    class S2,S4 k1
+    classDef k2 fill:#E4E1FA,stroke:#5A48C2,stroke-width:1.5px,color:#2A1F72
+    class S1,S3 k2
+    classDef k4 fill:#E2F4D8,stroke:#4C8A2B,stroke-width:1.5px,color:#24451A
+    class S5 k4
 ```
 
 - **Two 3 × 3 convolutions** see a wider area than one, with an extra non-linearity between them.
@@ -79,10 +87,23 @@ Max pooling halves the size between levels while the channels double. Early laye
 | `upconv1` + `decoder1` | 16 × 256 × 256 | 9,040 |
 | `conv_s` (1 × 1) | 2 × 256 × 256 | 34 |
 
-```python
-dec4 = self.upconv4(bottleneck)            # double the resolution
-dec4 = torch.cat((dec4, enc4), dim=1)      # skip connection from the encoder
-dec4 = self.decoder4(dec4)                 # refine
+```mermaid
+%%{init: {'theme':'base','flowchart':{'curve':'basis','htmlLabels':true},'themeVariables':{'fontSize':'14px','primaryColor':'#D7F2EE','primaryBorderColor':'#0A7D70','primaryTextColor':'#053B35','secondaryColor':'#E4E1FA','secondaryBorderColor':'#5A48C2','secondaryTextColor':'#2A1F72','tertiaryColor':'#FDF1D2','tertiaryBorderColor':'#C98A0B','tertiaryTextColor':'#5C3E00','lineColor':'#7A8BA0','clusterBkg':'#F4F7FB','clusterBorder':'#B8C4D6','edgeLabelBackground':'#FFFFFF','actorBkg':'#D7F2EE','actorBorder':'#0A7D70','actorTextColor':'#053B35','signalColor':'#5A6B80','noteBkgColor':'#FDF1D2','noteBorderColor':'#C98A0B','labelBoxBkgColor':'#E4E1FA','cScale0':'#0A7D70','cScale1':'#5A48C2','cScale2':'#E07A5F','cScale3':'#2C62A0','cScale4':'#C98A0B','cScale5':'#C2477D','cScale6':'#4C8A2B','cScale7':'#0E9AA7','cScaleLabel0':'#ffffff','cScaleLabel1':'#ffffff','cScaleLabel2':'#ffffff','cScaleLabel3':'#ffffff','cScaleLabel4':'#ffffff','cScaleLabel5':'#ffffff','cScaleLabel6':'#ffffff','cScaleLabel7':'#ffffff'}}}%%
+flowchart LR
+    S0["<b>From below</b><br/>Small map"]
+    S1["<b>upconv4</b><br/>Double the size"]
+    S2["<b>Join</b><br/>with the map of<br/>encoder4"]
+    S3["<b>decoder4</b><br/>One building block"]
+    S4["<b>To the next level</b><br/>"]
+    S0 --> S1 --> S2 --> S3 --> S4
+    classDef k0 fill:#D7F2EE,stroke:#0A7D70,stroke-width:1.5px,color:#053B35
+    class S0 k0
+    classDef k2 fill:#E4E1FA,stroke:#5A48C2,stroke-width:1.5px,color:#2A1F72
+    class S1,S3 k2
+    classDef k3 fill:#DCEBFB,stroke:#2C62A0,stroke-width:1.5px,color:#12345C
+    class S2 k3
+    classDef k4 fill:#E2F4D8,stroke:#4C8A2B,stroke-width:1.5px,color:#24451A
+    class S4 k4
 ```
 
 The **skip connections** bring back the fine detail lost in pooling, so outlines stay sharp.
@@ -100,11 +121,23 @@ Both images use the **same** encoder and decoder. If a building did not change, 
 | `upconv1_c` + `conv1_c` | + `encoder1` difference | 32 × 256 × 256 | 22,672 |
 | `conv_c` (1 × 1) | | 5 × 256 × 256 | 165 |
 
-```python
-x = bottleneck_2 - bottleneck_1            # start from the difference
-x = self.upconv4_c(x)
-x = torch.cat((enc4_2 - enc4_1, x), dim=1) # add the difference at this level
-x = self.conv4_c(x)                        # repeat for levels 3, 2 and 1
+```mermaid
+%%{init: {'theme':'base','flowchart':{'curve':'basis','htmlLabels':true},'themeVariables':{'fontSize':'14px','primaryColor':'#D7F2EE','primaryBorderColor':'#0A7D70','primaryTextColor':'#053B35','secondaryColor':'#E4E1FA','secondaryBorderColor':'#5A48C2','secondaryTextColor':'#2A1F72','tertiaryColor':'#FDF1D2','tertiaryBorderColor':'#C98A0B','tertiaryTextColor':'#5C3E00','lineColor':'#7A8BA0','clusterBkg':'#F4F7FB','clusterBorder':'#B8C4D6','edgeLabelBackground':'#FFFFFF','actorBkg':'#D7F2EE','actorBorder':'#0A7D70','actorTextColor':'#053B35','signalColor':'#5A6B80','noteBkgColor':'#FDF1D2','noteBorderColor':'#C98A0B','labelBoxBkgColor':'#E4E1FA','cScale0':'#0A7D70','cScale1':'#5A48C2','cScale2':'#E07A5F','cScale3':'#2C62A0','cScale4':'#C98A0B','cScale5':'#C2477D','cScale6':'#4C8A2B','cScale7':'#0E9AA7','cScaleLabel0':'#ffffff','cScaleLabel1':'#ffffff','cScaleLabel2':'#ffffff','cScaleLabel3':'#ffffff','cScaleLabel4':'#ffffff','cScaleLabel5':'#ffffff','cScaleLabel6':'#ffffff','cScaleLabel7':'#ffffff'}}}%%
+flowchart LR
+    S0["<b>Bottlenecks</b><br/>After − before"]
+    S1["<b>Double the size</b><br/>"]
+    S2["<b>Join</b><br/>with the difference of<br/>the encoder maps"]
+    S3["<b>conv4_c</b><br/>One building block"]
+    S4["<b>Repeat</b><br/>for levels 3, 2, 1"]
+    S0 --> S1 --> S2 --> S3 --> S4
+    classDef k0 fill:#D7F2EE,stroke:#0A7D70,stroke-width:1.5px,color:#053B35
+    class S0 k0
+    classDef k2 fill:#E4E1FA,stroke:#5A48C2,stroke-width:1.5px,color:#2A1F72
+    class S1,S3 k2
+    classDef k3 fill:#DCEBFB,stroke:#2C62A0,stroke-width:1.5px,color:#12345C
+    class S2 k3
+    classDef k4 fill:#E2F4D8,stroke:#4C8A2B,stroke-width:1.5px,color:#24451A
+    class S4 k4
 ```
 
 ## 5 · Data preparation
@@ -125,10 +158,22 @@ x = self.conv4_c(x)                        # repeat for levels 3, 2 and 1
 | Loss mix (before, after, damage) | 0.5, 0.5, 0 | 0, 0, 1 |
 | Class weights in the cross-entropy loss | 1, 15 | 1, 35, 70, 150, 120 |
 
-```python
-loss = weights_loss[0] * criterion_seg_1(scores[0], y_seg) \
-     + weights_loss[1] * criterion_seg_2(scores[1], y_seg) \
-     + weights_loss[2] * criterion_damage(scores[2], y_cls)
+```mermaid
+%%{init: {'theme':'base','flowchart':{'curve':'basis','htmlLabels':true},'themeVariables':{'fontSize':'14px','primaryColor':'#D7F2EE','primaryBorderColor':'#0A7D70','primaryTextColor':'#053B35','secondaryColor':'#E4E1FA','secondaryBorderColor':'#5A48C2','secondaryTextColor':'#2A1F72','tertiaryColor':'#FDF1D2','tertiaryBorderColor':'#C98A0B','tertiaryTextColor':'#5C3E00','lineColor':'#7A8BA0','clusterBkg':'#F4F7FB','clusterBorder':'#B8C4D6','edgeLabelBackground':'#FFFFFF','actorBkg':'#D7F2EE','actorBorder':'#0A7D70','actorTextColor':'#053B35','signalColor':'#5A6B80','noteBkgColor':'#FDF1D2','noteBorderColor':'#C98A0B','labelBoxBkgColor':'#E4E1FA','cScale0':'#0A7D70','cScale1':'#5A48C2','cScale2':'#E07A5F','cScale3':'#2C62A0','cScale4':'#C98A0B','cScale5':'#C2477D','cScale6':'#4C8A2B','cScale7':'#0E9AA7','cScaleLabel0':'#ffffff','cScaleLabel1':'#ffffff','cScaleLabel2':'#ffffff','cScaleLabel3':'#ffffff','cScaleLabel4':'#ffffff','cScaleLabel5':'#ffffff','cScaleLabel6':'#ffffff','cScaleLabel7':'#ffffff'}}}%%
+flowchart LR
+    S0["<b>Three errors</b><br/>Buildings before<br/>Buildings after<br/>Damage"]
+    S1["<b>Multiply</b><br/>Stage 1: 0.5, 0.5, 0<br/>Stage 2: 0, 0, 1"]
+    S2["<b>Add</b><br/>One total error"]
+    S3["<b>Correct</b><br/>the weights with Adam"]
+    S0 --> S1 --> S2 --> S3
+    classDef k0 fill:#D7F2EE,stroke:#0A7D70,stroke-width:1.5px,color:#053B35
+    class S0 k0
+    classDef k2 fill:#E4E1FA,stroke:#5A48C2,stroke-width:1.5px,color:#2A1F72
+    class S2 k2
+    classDef k3 fill:#DCEBFB,stroke:#2C62A0,stroke-width:1.5px,color:#12345C
+    class S1 k3
+    classDef k4 fill:#E2F4D8,stroke:#4C8A2B,stroke-width:1.5px,color:#24451A
+    class S3 k4
 ```
 
 Training both tasks at once made them interfere. Setting a loss weight to zero lets each stage optimise one task only. In total: 320 epochs over 13 days, with Adam.
