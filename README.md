@@ -1,9 +1,11 @@
 # 🌍 Seismic Intelligence Platform
 
+<p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="assets/overview-dark.svg">
-  <img src="assets/overview-light.svg" width="100%" alt="Two satellite photos become a damage map. Three satellite photos of one neighbourhood: before a wildfire, after it, and the model's map with destroyed buildings in pink and undamaged ones in green. 0.74 F1 for finding buildings. 0.60 F1 for grading the damage.">
+  <img src="assets/overview-light.svg" width="480" alt="Two satellite photos become a damage map. Three satellite photos of one neighbourhood: before a wildfire, after it, and the model's map with destroyed buildings in pink and undamaged ones in green. 0.74 F1 for finding buildings. 0.60 F1 for grading the damage.">
 </picture>
+</p>
 
 After a disaster, rescue teams need to know which buildings are damaged. This graduation project compares satellite photos from before and after, and draws a damage map.
 
