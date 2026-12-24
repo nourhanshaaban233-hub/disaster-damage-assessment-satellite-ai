@@ -201,7 +201,7 @@ $("#rng").oninput = (e) => $("#cmp").style.setProperty("--x", e.target.value + "
 $("#res").onpointerover = (e) => { const r = e.target.closest("[data-z]"); if (!r) return; const i = +r.dataset.z; $("#hot").innerHTML = `<rect x="${(i % 3) * 200 + 3}" y="${Math.floor(i / 3) * 200 + 3}" width="194" height="194" fill="none" stroke="#fff" stroke-width="5"/>`; };
 $("#res").onpointerleave = () => ($("#hot").innerHTML = "");
 ["#f0", "#f1"].forEach((q, i) => ($(q).onchange = (e) => { const f = e.target.files[0]; if (f && f.type.startsWith("image/")) { if (S.urls[i]) URL.revokeObjectURL(S.urls[i]); S.urls[i] = URL.createObjectURL(f); drawDamage(); } }));
-const wait = (ms) => new Promise((r) => setTimeout(r, matchMedia("(prefers-reduced-motion:reduce)").matches ? 30 : ms));
+const wait = (ms) => new Promise((r) => setTimeout(r, window.TOUR_FAST || matchMedia("(prefers-reduced-motion:reduce)").matches ? 30 : ms));
 $("#run").onclick = async () => {
   if (S.busy) return; S.busy = true; S.ran = false; S.mode = 0; drawDamage(); $("#run").disabled = true;
   const li = [...document.querySelectorAll("#steps li")], T = $("#tiles");

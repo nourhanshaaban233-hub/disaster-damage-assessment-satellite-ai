@@ -1,0 +1,25 @@
+/* The guided tour of this platform. The player is in tour.js. It uses S, go and the drawing functions of app.js. */
+(function () {
+  'use strict';
+  const at = (h) => () => { if (location.hash !== '#' + h || !document.getElementById(h).classList.contains('on')) { history.replaceState(null, '', location.pathname + location.search + '#' + h); go(); } };
+  window.TOUR = Tour({
+    id: 'satellite-damage', button: '#tour', color: '#A80D4C', font: 'Poppins,"Segoe UI",sans-serif', skip: (u) => u.has('demo'),
+    title: 'Follow an earthquake from alert to report', text: 'The tour works like an emergency team. It finds an event, checks the damage from satellite images, estimates the risk of a building and opens the report.',
+    endTitle: 'From alert to report', endText: 'The team knows what happened, where the damage is and which buildings to inspect first.',
+    stages: [{ name: 'Monitor', done: 'The live earthquakes in the world.' }, { name: 'Model', done: 'How the network sees the change.' }, { name: 'Damage map', done: 'Every building, from no damage to destroyed.' }, { name: 'Risk', done: 'What a building may look like after an earthquake.' }, { name: 'Report', done: 'Everything on one page.' }],
+    reset: async (T) => { await T.until(() => !S.busy, 6000); Object.assign(S, { win: 7, sel: null, pair: 0, ran: false, mode: 0, all: false, risk: null }); document.getElementById('minm').value = '4'; document.getElementById('cont').selectedIndex = 0; if (S.events.length) drawMonitor(); drawDamage(); layer('c5'); document.getElementById('rf').reset(); drawRisk(); document.getElementById('rt').hidden = true; const r = document.getElementById('rng'); r.value = 50; r.oninput({ target: r }); history.replaceState(null, '', location.pathname + location.search); go(); },
+    steps: [
+      { stage: 0, before: async (T) => { at('monitor')(); await T.until(() => S.events.length, 14000); }, at: '.mapc', title: 'Where did the earth shake?', text: 'Each point is a real earthquake from the last days. The data comes live from the US Geological Survey.', why: 'The team sees a new event a few minutes after it is reported.' },
+      { stage: 0, before: at('monitor'), at: '#elist', title: 'Choose an event', text: 'The strongest events are in this list. Click one to see it on the map.', act: async (T) => { await T.click('#elist button:nth-child(2)'); await T.wait(300); } },
+      { stage: 1, before: at('model'), at: '#net', title: 'Two images, one network', text: 'The image before and the image after go through the same network. The part in the middle learns only from the difference.', act: async (T) => { await T.click('[data-k="c8"]'); await T.wait(300); } },
+      { stage: 1, before: at('model'), at: '#ld', title: 'Look inside a layer', text: 'Each layer shows what it does, its size and its code.', why: 'The network was written layer by layer, so each part can be explained.' },
+      { stage: 2, before: at('damage'), at: '#picks', title: 'Choose a place', text: 'Each place has an image from before and after the disaster. The first one has a real result of the model.' },
+      { stage: 2, before: at('damage'), at: '#run', tap: true, title: 'Run the assessment', text: 'One click starts the six steps, from cutting the images to joining the damage map.', after: (T) => T.until(() => S.ran, 9000) },
+      { stage: 2, at: '#cmp', title: 'See the damage', text: 'Move the handle to compare the image with the map. Pink buildings are destroyed, green buildings have no damage.', act: async (T) => { const r = document.getElementById('rng'), put = (v) => { r.value = v; r.dispatchEvent(new Event('input', { bubbles: true })); }; if (!T.fast) { await T.point('#rng'); for (let v = 50; v >= 15; v -= 5) { put(v); await T.wait(45); } for (let v = 15; v <= 80; v += 5) { put(v); await T.wait(45); } } put(50); await T.wait(200); } },
+      { stage: 2, at: '#res', title: 'Where to go first', text: 'The result counts the destroyed areas and names the zones with the most damage.', why: 'Rescue teams start where people need them most.' },
+      { stage: 3, before: at('risk'), at: '#rf', title: 'Describe a building', text: 'Give its structure, roof, age, floors and height.', act: async (T) => { const s = document.querySelector('#rf [name=mat]'); await T.point(s); s.value = '.4'; s.dispatchEvent(new Event('input', { bubbles: true })); await T.wait(500); } },
+      { stage: 3, before: at('risk'), at: '#ro', title: 'What would be left?', text: 'You get a damage grade, then the height and the floors after a strong earthquake. A concrete building does better than a stone one.' },
+      { stage: 3, before: at('risk'), at: '#csv', tap: true, title: 'Many buildings at once', text: 'This button scores a list of sample buildings.' },
+      { stage: 4, before: at('report'), at: '#rep', title: 'One report for the team', text: 'The event, the damage map and the risky buildings are together on one page, ready to print.', why: 'Everybody works from the same facts.' }]
+  });
+})();

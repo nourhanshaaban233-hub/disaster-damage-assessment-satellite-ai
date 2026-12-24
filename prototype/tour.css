@@ -1,0 +1,82 @@
+/* Guided tour: a box on each part of the page, a pointer that does the work, and the whole cycle at the bottom. */
+.gt,.gt *{box-sizing:border-box}
+.gt{--gt:#0E5A5E;--gt-on:#fff;position:fixed;inset:0;width:auto;height:auto;max-width:none;max-height:none;margin:0;padding:0;border:0;background:none;overflow:hidden;color:#16232B;font:14px/1.5 var(--gt-font,"Segoe UI",system-ui,sans-serif);text-align:left;z-index:2147483000;pointer-events:none}
+.gt::backdrop{display:none}
+.gt [hidden]{display:none!important}
+.gt button{font:inherit;color:inherit;cursor:pointer;margin:0}
+.gt :focus-visible{outline:3px solid #F2B632;outline-offset:2px}
+.gt__shade,.gt__guard{position:absolute;inset:0 0 -600px;pointer-events:auto}
+.gt__shade{background:rgba(12,20,27,.56);transition:background .25s}
+.gt--act .gt__shade{background:rgba(12,20,27,.14)}
+.gt__ring{position:absolute;border-radius:12px;border:3px solid #fff;box-shadow:0 0 0 3px var(--gt),0 10px 34px rgba(0,0,0,.3)}
+.gt__ring i{position:absolute;top:-22px;left:-20px;min-width:28px;height:28px;padding:0 6px;border-radius:14px;background:var(--gt);color:var(--gt-on);border:2px solid #fff;font:700 13px/24px inherit;font-family:inherit;text-align:center;font-style:normal}
+.gt__ring.edge i{left:4px}.gt__ring.top i{top:4px}
+.gt--tap .gt__ring{animation:gt-tap 1.4s ease-in-out infinite}
+@keyframes gt-tap{50%{box-shadow:0 0 0 7px color-mix(in srgb,var(--gt) 55%,transparent),0 10px 34px rgba(0,0,0,.3)}}
+
+.gt__box{position:absolute;width:372px;max-width:calc(100vw - 24px);background:#fff;border-radius:14px;box-shadow:0 18px 50px rgba(6,14,20,.38);pointer-events:auto;overflow:hidden;transition:left .35s ease,top .35s ease}
+.gt__in{padding:14px 16px 12px}
+.gt__top{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#55656F}
+.gt__stage{font-weight:700;color:var(--gt)}
+.gt__count{margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
+.gt__x{flex:none;width:28px;height:28px;border:0;border-radius:8px;background:#EEF2F4;font-size:15px;line-height:1}
+.gt__x:hover{background:#DFE6E9}
+.gt__segs{display:flex;gap:4px;margin:8px 0 12px}
+.gt__segs span{flex:1;height:5px;border-radius:3px;background:#DDE5E8;overflow:hidden}
+.gt__segs i{display:block;height:100%;width:0;background:var(--gt);transition:width .3s}
+.gt__box h2{margin:0 0 4px;font:700 17px/1.3 inherit;font-family:inherit;color:#16232B}
+.gt__box p{margin:0;font-size:14px;color:#33434C}
+.gt__why{margin-top:10px!important;padding:8px 10px;border-radius:8px;background:#F0F5F5}
+.gt__why b{color:var(--gt)}
+.gt__try{margin-top:8px!important;font-size:13px!important;color:#55656F!important}
+.gt__btns{display:flex;gap:8px;margin-top:14px}
+.gt__b{height:36px;padding:0 14px;border-radius:8px;border:1px solid #CBD6DB;background:#fff;font-weight:600!important;white-space:nowrap}
+.gt__b:hover{background:#F3F7F8}
+.gt__b:disabled{opacity:.45;cursor:default}
+.gt .gt__b--main{margin-left:auto;background:var(--gt);border-color:var(--gt);color:var(--gt-on)!important}
+.gt__b--main:hover{background:color-mix(in srgb,var(--gt) 86%,#000)}
+.gt__time{height:4px;background:#E4EBED}
+.gt__time i{display:block;height:100%;background:#F2B632;transform-origin:0 0;transform:scaleX(0)}
+
+.gt__dock{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);display:flex;align-items:center;gap:2px;max-width:calc(100vw - 28px);padding:6px 8px;border-radius:14px;background:#14212B;color:#C9D5DB;box-shadow:0 10px 30px rgba(0,0,0,.35);pointer-events:auto}
+.gt__dock button{display:flex;align-items:center;gap:7px;height:34px;padding:0 11px 0 6px;border:0;border-radius:9px;background:none;font-size:13px;font-weight:600;white-space:nowrap}
+.gt__dock button:hover{background:#22333F;color:#fff}
+.gt__dock button span{width:22px;height:22px;border-radius:50%;background:#2E4351;color:#DCE6EA;font-size:12px;line-height:22px;text-align:center}
+.gt__dock .done span{background:#2F8F62;color:#fff}
+.gt__dock .on{background:#fff!important;color:#14212B!important}
+.gt__dock .on span{background:var(--gt);color:var(--gt-on)}
+.gt__dock em{width:12px;height:2px;border-radius:1px;background:#3B5160}
+
+.gt__hand{position:absolute;left:0;top:0;width:26px;height:30px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.45));transition:transform .7s cubic-bezier(.4,.1,.2,1)}
+.gt__hand::after{content:"";position:absolute;left:-14px;top:-14px;width:34px;height:34px;border-radius:50%;border:3px solid #F2B632;opacity:0;transform:scale(.3)}
+.gt__hand.press::after{animation:gt-press .4s ease-out}
+@keyframes gt-press{0%{opacity:1;transform:scale(.3)}100%{opacity:0;transform:scale(1.35)}}
+.gt__wait{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:12px 18px;border-radius:10px;background:#fff;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+
+/* Invitation and last box */
+.gt__card{position:absolute;right:18px;bottom:18px;width:348px;max-width:calc(100vw - 24px);padding:16px;border-radius:14px;background:#fff;box-shadow:0 14px 44px rgba(6,14,20,.32),0 0 0 1px rgba(20,33,43,.08);pointer-events:auto}
+.gt__card h2{margin:0 0 4px;padding-right:32px;font:700 17px/1.3 inherit;font-family:inherit;color:#16232B}
+.gt__card p{margin:0;color:#33434C}
+.gt__card .gt__x{position:absolute;right:12px;top:12px}
+.gt .gt__card .gt__b--main{margin-left:0}
+.gt__card--end{right:auto;bottom:auto;left:50%;top:50%;transform:translate(-50%,-50%);width:440px;padding:22px}
+.gt__card ol{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:7px}
+.gt__card li{display:grid;grid-template-columns:22px 1fr;gap:9px;color:#33434C}
+.gt__card li::before{content:"✓";width:22px;height:22px;border-radius:50%;background:#2F8F62;color:#fff;font-size:12px;line-height:22px;text-align:center}
+.gt__card li b{color:#16232B}
+.gt-start{font-weight:700!important;background:#F2B632!important;border-color:#F2B632!important;color:#1B1503!important}
+.gt-start:hover{background:#FFC94D!important}
+
+@media (max-width:760px){
+  .gt__box{left:8px!important;right:8px;width:auto;max-width:none;transition:none}
+  .gt__box h2{font-size:16px}.gt__in{padding:12px 14px 10px}.gt__segs{margin:6px 0 9px}.gt__btns{margin-top:10px}.gt__why{margin-top:8px!important;padding:6px 9px}
+  .gt__dock{display:none}.gt__b{height:40px}
+  .gt__card{left:8px;right:8px;bottom:8px;width:auto;max-width:none}
+  .gt__card--end{top:50%;bottom:auto;right:8px;transform:translateY(-50%)}
+}
+@media (max-width:1020px){.gt__dock button{padding:0 8px 0 5px;font-size:12.5px;gap:5px}.gt__dock em{width:6px}}
+@media (prefers-reduced-motion:reduce){.gt *{transition:none!important;animation:none!important}}
+/* The page's own heading style must not change the boxes. */
+.gt .gt__box h2{font-size:17px!important;line-height:1.3!important}
+.gt .gt__card h2{font-size:21px!important;line-height:1.3!important}
+.gt h2{max-width:none!important;text-align:left!important;text-transform:none!important}

@@ -13,7 +13,7 @@ After a disaster, rescue teams need to know which buildings are damaged. This gr
 - **What I did:** Prepared the satellite data, implemented the network layer by layer in PyTorch, then trained and tested it. **My part is the damage assessment**; my teammates built the live map, building-risk and magnitude modules.
 - **Result:** The model scores 0.74 for finding buildings and 0.60 for grading their damage (F1 score, where 1 is perfect). It was trained from random weights with 3.7 million parameters.
 
-**[▶ Try the live demo](https://nourhanshaaban233-hub.github.io/disaster-damage-assessment-satellite-ai/prototype/)** · **[See the network layer by layer](docs/model-architecture.md)** · [Run it yourself](#how-to-run)
+**[▶ Try the live demo](https://nourhanshaaban233-hub.github.io/disaster-damage-assessment-satellite-ai/prototype/)** · **[Guided tour](https://nourhanshaaban233-hub.github.io/disaster-damage-assessment-satellite-ai/prototype/?tour)** · **[See the network layer by layer](docs/model-architecture.md)** · [Run it yourself](#how-to-run)
 
 *Python, PyTorch, Flask, React · Team graduation project, B.Sc. Data Science, Alexandria University, 2024*
 
