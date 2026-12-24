@@ -1,21 +1,51 @@
-/* Seismic Intelligence Platform: front-end prototype.
+/* DISASTOMETER, seismic intelligence platform: front-end prototype.
    Real: USGS feed, wildfire prediction image, layer shapes and parameter counts.
    Demonstration only: building-risk rules and the nearby-events magnitude range. */
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const S = { events: [], live: false, win: 7, sel: null, pair: 0, ran: false, mode: 0, urls: [null, null], risk: null, place: null };
+const S = { events: [], live: false, win: 7, sel: null, pair: 0, ran: false, mode: 0, all: false, urls: [null, null], risk: null, place: null };
 
 /* ---------- navigation ---------- */
-const PAGES = [["overview", "Overview"], ["monitor", "Live monitor"], ["damage", "Damage assessment"], ["model", "Inside the model"], ["risk", "Building risk"], ["magnitude", "Magnitude range"], ["report", "Report"]];
-$("#nav").innerHTML = PAGES.map(([id, t]) => `<a href="#${id}">${t}</a>`).join("");
+const TABS = [["monitor", "Dashboard"], ["damage", "Damage assessment"], ["model", "Inside the model"], ["risk", "Building risk"], ["magnitude", "Magnitude range"], ["report", "Report"]];
+const HOME = ["about", "services", "features", "faqs"];
+document.querySelectorAll(".tabs").forEach((n) => (n.innerHTML = TABS.map(([id, t]) => `<a href="#${id}">${t}</a>`).join("")));
 function go() {
-  const id = PAGES.some((p) => p[0] === location.hash.slice(1)) ? location.hash.slice(1) : "overview";
-  document.querySelectorAll(".view").forEach((v) => v.classList.toggle("on", v.id === id));
-  document.querySelectorAll("#nav a").forEach((a) => { const on = a.hash === "#" + id; on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); if (on) a.parentNode.scrollLeft = a.offsetLeft - 60; });
-  if (id === "report") drawReport();
-  scrollTo(0, 0);
+  const h = location.hash.slice(1), page = TABS.some((p) => p[0] === h) ? h : "overview", part = HOME.includes(h) ? h : "";
+  document.querySelectorAll(".view").forEach((v) => v.classList.toggle("on", v.id === page));
+  const cur = part || (page === "overview" ? page : "monitor");
+  document.querySelectorAll("#nav a").forEach((a) => (a.hash === "#" + cur ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")));
+  document.querySelectorAll(".view.on .tabs a").forEach((a) => { if (a.hash === "#" + page) { a.setAttribute("aria-current", "page"); a.parentNode.scrollLeft = a.offsetLeft - 60; } });
+  if (page === "report") drawReport();
+  part ? document.getElementById(part).scrollIntoView() : scrollTo(0, 0);
 }
 addEventListener("hashchange", go);
+addEventListener("load", () => setTimeout(go, 0)); // open every page at its top
+
+/* ---------- home: numbered services ---------- */
+const SERV = [
+  ["Satellite Building Damage Assess", "Damage Assessment", "Before and after satellite images of the same place go through one network. Its output is a map that marks each building, from no damage to destroyed.", "damage", "Assess a neighbourhood"],
+  ["Damage Prediction", "Damage Prediction", "Describe a building: its structure, foundation, roof, age, floors and height. You get a damage grade for a strong earthquake.", "risk", "Check a building"],
+  ["Reconstructions Solution", "Reconstruction", "One report brings the event, the damage map and the risky buildings together, with the zones to visit first.", "report", "Open the report"],
+  ["Community Resilience Building", "Resilience", "Places that shake often tend to shake again in a similar range. See what is usual near a city, so it can prepare.", "magnitude", "Check a city"],
+  ["Live Earthquake Dashboard", "Live Dashboard", "Every earthquake reported by USGS in the last 30 days: where it was, how strong, how deep and how it compares.", "monitor", "Open the dashboard"]];
+function serve(i) {
+  const [, h, p, id, l] = SERV[i];
+  $("#slist").innerHTML = SERV.map((x, k) => `<button aria-pressed="${k === i}" data-k="${k}"><span>0${k + 1}</span><span>${x[0]}</span></button>`).join("");
+  $("#scard").innerHTML = `<h3>${h}</h3><p>${p}</p><a href="#${id}">${l}</a> <i style="color:var(--red);font-style:normal">→</i>`;
+}
+$("#slist").onclick = (e) => { const b = e.target.closest("[data-k]"); if (b) { serve(+b.dataset.k); $(`#slist [data-k="${b.dataset.k}"]`).focus(); } };
+
+/* ---------- dotted world map (Miller projection, 360 units wide) ---------- */
+const mil = (a) => 1.25 * Math.log(Math.tan(Math.PI / 4 + (0.4 * a * Math.PI) / 180)), TOP = mil(84);
+const MY = (lat) => (TOP - mil(Math.max(-59, Math.min(84, lat)))) * 57.2958;
+const LATY = (y) => (2.5 * (Math.atan(Math.exp(0.8 * (TOP - y / 57.2958))) - Math.PI / 4) * 180) / Math.PI;
+const DOTS = (() => {
+  const c = document.createElement("canvas"); c.width = 720; c.height = 360; const g = c.getContext("2d"); g.scale(2, 2); g.fill(new Path2D(LAND));
+  const px = g.getImageData(0, 0, 720, 360).data; let d = "";
+  for (let y = 1; y < 183; y += 2) for (let x = 1; x < 360; x += 2) { const r = Math.round((90 - LATY(y)) * 2); if (px[(r * 720 + x * 2) * 4 + 3] > 120) d += `M${x} ${y}h0`; }
+  return `<path class="land" d="${d}"/>`;
+})();
+const halo = (e) => `<circle class="halo" cx="${(e.lon + 180).toFixed(1)}" cy="${MY(e.lat).toFixed(1)}" r="8"/>`;
 
 /* ---------- tooltip ---------- */
 const tip = $("#tip");
@@ -50,34 +80,86 @@ async function load() {
   }
   $("#cont").innerHTML = ["All regions", ...[...new Set(S.events.map((e) => e.reg))].sort()].map((r) => `<option>${r}</option>`).join("");
   drawMonitor(); pickPlace(139.7, 35.7, "Tokyo");
+  const far = []; for (const e of S.events.slice().sort((a, b) => b.mag - a.mag)) if (far.length < 8 && far.every((f) => Math.hypot(f.lon - e.lon, f.lat - e.lat) > 25)) far.push(e);
+  $("#hmap").innerHTML = $("#dmap").innerHTML = DOTS + far.map(halo).join("");
 }
 const bars = (rows, max) => rows.map(([k, v]) => `<div class="bar" data-tip="${esc(k)}: ${v}"><span>${esc(k)}</span><i style="width:${(100 * v) / (max || 1)}%"></i><b>${v.toLocaleString("en")}</b></div>`).join("") || '<p class="mut">No events match.</p>';
 const BANDS = [["2.5 to 3.9", 0, 4], ["4.0 to 4.9", 4, 5], ["5.0 to 5.9", 5, 6], ["6.0 and above", 6, 99]];
-const dots = (list) => list.slice().sort((a, b) => b.mag - a.mag).map((e) => `<circle cx="${(e.lon + 180).toFixed(1)}" cy="${(90 - e.lat).toFixed(1)}" r="${Math.max(0.55, (e.mag - 2) ** 1.6 / 3.2).toFixed(2)}" class="${e === S.sel ? "sel" : ""}" data-i="${S.events.indexOf(e)}" data-tip="M ${e.mag.toFixed(1)}, ${esc(e.place)}, ${Math.round(e.dep)} km deep"/>`).join("");
+const dots = (list) => list.slice().sort((a, b) => b.mag - a.mag).map((e) => `<circle cx="${(e.lon + 180).toFixed(1)}" cy="${MY(e.lat).toFixed(1)}" r="${Math.max(0.8, (e.mag - 2) ** 1.5 / 2.9).toFixed(2)}" class="${e === S.sel ? "sel" : ""}" data-i="${S.events.indexOf(e)}" data-tip="M ${e.mag.toFixed(1)}, ${esc(e.place)}, ${Math.round(e.dep)} km deep"/>`).join("");
+
+/* country from the USGS place text, for example "28 km W of Liuli, Tanzania" */
+const US = "Alabama,Alaska,Georgia,Illinois,Indiana,Kentucky,Maine,Missouri,Nebraska,New York,Ohio,Pennsylvania,Virginia,Arizona,Arkansas,California,CA,Colorado,Hawaii,Idaho,Kansas,Montana,Nevada,New Mexico,Oklahoma,Oregon,South Carolina,Tennessee,Texas,Utah,Washington,Wyoming,Aleutian Islands".split(",");
+const LANDS = (() => {
+  const o = { Turkey: "TR", Burma: "MM", "Kermadec Islands": "NZ", "South Sandwich": "GS", "Bonin Islands": "JP", "Izu Islands": "JP", "Kuril Islands": "RU", Kamchatka: "RU", "Loyalty Islands": "NC", "Easter Island": "CL", "Macquarie Island": "AU", "Andaman Islands": "IN", "Nicobar Islands": "IN", Xizang: "CN", "Timor Leste": "TL", MX: "MX", "Revilla Gigedo": "MX", Svalbard: "SJ", "Wallis and Futuna": "WF", "Mariana Islands": "MP", Galapagos: "EC", "D'Entrecasteaux": "PG", "Antigua and Barbuda": "AG", Bonaire: "BQ", "Saint Helena": "SH" };
+  try { const dn = new Intl.DisplayNames(["en"], { type: "region" }), A = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"; for (const a of A) for (const b of A) { const c = a + b, n = dn.of(c); if (n && n !== c && !["EU", "EZ", "UN", "XA", "XB", "ZZ", "QO"].includes(c)) o[n.replace(/ \(.*\)/, "")] = c; } } catch (e) {}
+  return Object.entries(o).sort((a, b) => b[0].length - a[0].length);
+})();
+const REGION = (() => { try { const d = new Intl.DisplayNames(["en"], { type: "region" }); return (c) => d.of(c); } catch (e) { return (c) => c; } })();
+function country(e) {
+  if (e.cty) return e.cty;
+  const tail = e.place.split(",").pop().trim(), hit = (t) => (LANDS.find(([n]) => t.includes(n)) || [])[1];
+  const c = US.includes(tail) ? "US" : hit(tail) || hit(e.place) || (US.some((u) => u.length > 2 && e.place.includes(u)) ? "US" : "");
+  return (e.cty = { c, n: c === "GS" ? "South Georgia" : c ? REGION(c).replace(/ \(.*\)/, "") : e.reg });
+}
+const flag = (c) => (c ? `<img class="flag" src="https://flagcdn.com/w80/${c.toLowerCase()}.png" alt="" onerror="this.removeAttribute('src')">` : '<i class="flag"></i>');
+const sev = (m) => (m >= 6 ? "High" : m >= 5 ? "Moderate" : "Light");
+const day = (t) => new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
 function drawMonitor() {
   $("#win").innerHTML = [[1, "24 hours"], [7, "7 days"], [30, "30 days"]].map(([d, t]) => `<button aria-pressed="${S.win === d}" data-d="${d}">${t}</button>`).join("");
   const minm = +$("#minm").value, reg = $("#cont").value;
   const base = S.events.filter((e) => e.time > S.now - S.win * DAY && e.mag >= minm), L = base.filter((e) => reg.startsWith("All") || e.reg === reg);
-  const top = L.reduce((a, e) => (!a || e.mag > a.mag ? e : a), null);
-  if (!S.sel || !L.includes(S.sel)) S.sel = top;
-  const shallow = L.filter((e) => e.dep < 70).length;
-  $("#mk").innerHTML = [[L.length.toLocaleString("en"), "events"], [top ? "M " + top.mag.toFixed(1) : "None", "strongest"], [L.filter((e) => e.mag >= 6).length, "magnitude 6 or above"], [L.length ? Math.round((100 * shallow) / L.length) + "%" : "0%", "shallower than 70 km"]].map(([b, t]) => `<div class="card kpi"><b>${b}</b><span>${t}</span></div>`).join("");
-  $("#map").innerHTML = `<path class="land" d="${LAND}"/>${dots(L)}`; $("#mapn").textContent = `${L.length.toLocaleString("en")} shown`;
+  const top = L.slice().sort((a, b) => b.mag - a.mag).slice(0, 5); S.top = top;
+  if (!S.sel || !L.includes(S.sel)) S.sel = top[0];
+  $("#map").innerHTML = DOTS + top.map(halo).join("") + dots(L);
   drawEvent();
-  const cnt = {}; base.forEach((e) => (cnt[e.reg] = (cnt[e.reg] || 0) + 1)); const cr = Object.entries(cnt).sort((a, b) => b[1] - a[1]);
-  $("#bc").innerHTML = bars(cr, cr[0] && cr[0][1]);
-  const mr = BANDS.filter((b) => b[2] > minm).map(([k, lo, hi]) => [k, L.filter((e) => e.mag >= lo && e.mag < hi).length]); $("#bm").innerHTML = bars(mr, Math.max(...mr.map((r) => r[1])));
-  const n = Math.max(S.win, 7), d = Array.from({ length: n }, (_, i) => { const hi = S.now - (n - 1 - i) * DAY; return [when(hi).slice(5, 10), S.events.filter((e) => e.time <= hi && e.time > hi - DAY && e.mag >= minm && (reg.startsWith("All") || e.reg === reg)).length]; }), mx = Math.max(1, ...d.map((x) => x[1]));
-  $("#bd").innerHTML = d.map(([k, v]) => `<i style="height:${(100 * v) / mx}%" data-tip="${k}: ${v} events"></i>`).join(""); $("#bda").innerHTML = `<span>${d[0][0]}</span><span>Busiest day: ${mx}</span><span>${d[n - 1][0]}</span>`;
-  $("#lt").innerHTML = L.slice(0, 30).map((e) => `<tr><td>${when(e.time)}</td><td>${esc(e.place)}</td><td class="n">${e.mag.toFixed(1)}</td><td class="n">${Math.round(e.dep)} km</td><td>${e.reg}</td></tr>`).join("");
+  const rows = L.slice(0, S.all ? 30 : 5);
+  $("#lt").innerHTML = rows.map((e) => `<tr><td>${e.mag.toFixed(1)}</td><td>${esc(country(e).n)}</td><td>${day(e.time)}</td><td>${esc(e.place)}</td><td class="sv-${sev(e.mag)}">${sev(e.mag)}</td></tr>`).join("") || '<tr><td colspan="5">No events match these filters.</td></tr>';
+  $("#more").hidden = L.length <= 5; $("#more").textContent = S.all ? "Show less" : `Show ${Math.min(30, L.length)} events`;
+  drawDonut(L); drawContinents(base);
 }
 function drawEvent() {
   const e = S.sel;
-  $("#evt").innerHTML = e ? `<p class="mut sm">Following this event</p><h3 style="font-size:20px;margin:4px 0 10px">M ${e.mag.toFixed(1)}, ${esc(e.place)}</h3><dl><dt>Time</dt><dd>${when(e.time)} UTC</dd><dt>Depth</dt><dd>${Math.round(e.dep)} km</dd><dt>Position</dt><dd>${e.lat.toFixed(2)}, ${e.lon.toFixed(2)}</dd><dt>Region</dt><dd>${e.reg}</dd></dl><p class="mut" style="margin-bottom:14px">${e.mag >= 6 ? (e.dep < 70 ? "Strong and shallow: request satellite images of nearby towns." : "Strong but deeper: check nearby towns, then decide whether to request satellite images.") : e.mag >= 5 ? "Moderate: check for reports of damage nearby." : "Light: no assessment needed unless damage is reported."}</p><a class="btn p" href="#damage">Go to damage assessment</a>` : "<p>No events match these filters. Try a lower magnitude or a longer window.</p>";
+  $("#elist").innerHTML = S.top.map((x) => `<button aria-pressed="${x === e}" data-i="${S.events.indexOf(x)}" title="${esc(x.place)}">${flag(country(x).c)}<span>${esc(country(x).n)}</span><i>${Math.round(x.dep)} <u>km</u></i><b>${x.mag.toFixed(1)} Magnitude</b></button>`).join("");
+  document.querySelectorAll("#map .sel").forEach((c) => c.classList.remove("sel")); const c = e && $(`#map [data-i="${S.events.indexOf(e)}"]`); if (c) c.classList.add("sel");
+  $("#evt").innerHTML = e ? `<b>M ${e.mag.toFixed(1)}</b>, ${esc(e.place)}<br><span class="mut">${when(e.time)} UTC, ${Math.round(e.dep)} km deep.</span> <a href="#damage">Assess damage</a>` : "No events match these filters. Try a lower magnitude or a longer window.";
 }
+$("#elist").onclick = (e) => { const b = e.target.closest("[data-i]"); if (b) { S.sel = S.events[+b.dataset.i]; drawEvent(); const n = $(`#elist [data-i="${b.dataset.i}"]`); if (n) n.focus(); } };
+$("#more").onclick = () => { S.all = !S.all; drawMonitor(); };
+
+/* donut and continent bars */
+const DB = [["5.0 - 5.24", 5, 5.25, "#0a7bff"], ["5.25 - 5.49", 5.25, 5.5, "#c29700"], ["5.50 - 5.74", 5.5, 5.75, "#ea1b35"], ["5.75 and above", 5.75, 99, "#56f5a8"]];
+function drawDonut(L) {
+  const n = DB.map(([, lo, hi]) => L.filter((e) => e.mag >= lo && e.mag < hi).length), t = n.reduce((a, b) => a + b, 0), C = 2 * Math.PI * 71; let at = 0;
+  const arc = [0, 1, 2, 3].map((i) => { const f = t ? n[i] / t : 0, r = f ? `<circle r="71" fill="none" stroke="${DB[i][3]}" stroke-width="35" stroke-dasharray="${Math.max(0, f * C - (f < 1 ? 2 : 0))} ${C}" stroke-dashoffset="${-at * C}" data-tip="${DB[i][0]}: ${n[i]} of ${t}"/>` : ""; at += f; return r; }).join("");
+  $("#donut").innerHTML = `<div class="dn"><ul>${DB.map((b, i) => `<li><i style="background:${b[3]}"></i>${b[0]}<small>${n[i]} event${n[i] === 1 ? "" : "s"}</small></li>`).join("")}</ul><svg viewBox="-90 -90 180 180" role="img" aria-label="${t} events of magnitude 5 and above"><g transform="rotate(-90)">${t ? "" : '<circle r="71" fill="none" stroke="#474e56" stroke-width="35"/>'}${arc}</g><text text-anchor="middle" y="4" fill="#fff" font-size="30" font-weight="600">${t}</text><text text-anchor="middle" y="24" fill="#b9b9b9" font-size="12">M 5 and above</text></svg></div>`;
+}
+const CC = { Africa: "#aa7dfe", "South America": "#56f5a8", Europe: "#dc4647", Asia: "#c29700", Oceania: "#4ae3e1", "North America": "#0a7bff" };
+function drawContinents(base) {
+  const n = {}; base.forEach((e) => (n[e.reg] = (n[e.reg] || 0) + 1)); const t = base.length || 1, rows = [...Object.keys(CC), "Open ocean"], m = Math.max(1, ...Object.values(n));
+  $("#bc").innerHTML = rows.map((r) => `<div class="cb" data-tip="${r}: ${n[r] || 0} events"><i style="width:${(70 * (n[r] || 0)) / m}%;background:${CC[r] || "#8a8f96"}"></i>${r} ${Math.round((100 * (n[r] || 0)) / t)} %</div>`).join("") + '<p class="mut sm">Continents are estimated from coordinates.</p>';
+}
+
+/* monthly charts: real USGS counts saved in data/demo-data.js */
+const MT = MONTHS.t, fmt = (v) => v.toLocaleString("en");
+function frame(w, h, max, step, x0) {
+  const x1 = w - 8, y0 = h - 34, y1 = 12, Y = (v) => y0 - ((y0 - y1) * v) / max, bw = (x1 - x0) / 12, X = (i) => x0 + bw * (i + 0.5); let g = "";
+  for (let v = 0; v <= max; v += step) g += `<line class="gl" x1="${x0}" x2="${x1}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${x0 - 10}" y="${Y(v) + 4}" text-anchor="end">${v}</text>`;
+  return { Y, X, bw, y0, y1, g: g + MT.map((m, i) => `<text x="${X(i)}" y="${h - 10}" text-anchor="middle">${m}</text>`).join(""), hit: (tip) => MT.map((m, i) => `<rect class="hit" x="${X(i) - bw / 2}" width="${bw}" y="${y1}" height="${y0 - y1}" data-tip="${m}\n${tip(i)}"/>`).join("") };
+}
+const key = (a) => `<div class="legend">${a.map(([t, c]) => `<span><i style="background:${c}"></i>${t}</span>`).join("")}</div>`;
+(() => {
+  const st = [["4.0 to 4.4", "#33cb38", "m4"], ["4.5 to 4.9", "#fca500", "m45"], ["5.0 and above", "#d7173c", "m5"]], a = frame(411, 270, 1800, 600, 44);
+  $("#c1").innerHTML = `<svg viewBox="0 0 411 270" role="img" aria-label="Stacked monthly counts by magnitude">${a.g}${MT.map((_, i) => { let v = 0; return st.map(([, c, k]) => { const y = a.Y(v), t = a.Y((v += MONTHS[k][i])); return `<rect x="${a.X(i) - 4}" width="8" rx="3.500" y="${t + 1}" height="${Math.max(2, y - t - 1)}" fill="${c}"/>`; }).join(""); }).join("")}${a.hit((i) => st.map(([n, , k]) => `${n}: ${fmt(MONTHS[k][i])}`).join("\n"))}</svg>` + key(st);
+  const ln = [["Up to 70 km", "#e58483", "shallow"], ["70 to 300 km", "#9a8be0", "mid"], ["Over 300 km", "#5be3a0", "deep"]], b = frame(411, 270, 1500, 500, 44);
+  $("#c2").innerHTML = `<svg viewBox="0 0 411 270" role="img" aria-label="Monthly counts by depth">${b.g}${ln.map(([, c, k]) => `<polyline fill="none" stroke="${c}" stroke-width="2" stroke-linejoin="round" points="${MONTHS[k].map((v, i) => b.X(i) + "," + b.Y(v)).join(" ")}"/>`).join("")}${b.hit((i) => ln.map(([n, , k]) => `${n}: ${fmt(MONTHS[k][i])}`).join("\n"))}</svg>` + key(ln);
+  const c = frame(886, 300, 2000, 500, 48), pts = MONTHS.all.map((v, i) => c.X(i) + "," + c.Y(v)).join(" ");
+  $("#c3").innerHTML = `<svg viewBox="0 0 886 300" role="img" aria-label="Monthly counts of all earthquakes of magnitude 4 and above"><defs><linearGradient id="ar" x2="0" y2="1"><stop stop-color="#3f8fd6"/><stop offset="1" stop-color="#3f8fd6" stop-opacity=".04"/></linearGradient></defs><polygon fill="url(#ar)" points="${c.X(0)},${c.y0} ${pts} ${c.X(11)},${c.y0}"/>${c.g}<polyline fill="none" stroke="#5ba6e6" stroke-width="2" points="${pts}"/>${c.hit((i) => fmt(MONTHS.all[i]) + " earthquakes")}</svg>`;
+})();
+$("#upimg").onclick = () => { S.pair = 2; S.ran = false; S.mode = 0; drawDamage(); location.hash = "damage"; };
 $("#win").onclick = (e) => { if (e.target.dataset.d) { S.win = +e.target.dataset.d; drawMonitor(); } };
 $("#cont").onchange = $("#minm").onchange = drawMonitor;
-$("#map").onclick = (e) => { if (e.target.dataset.i) { S.sel = S.events[+e.target.dataset.i]; document.querySelectorAll("#map .sel").forEach((c) => c.classList.remove("sel")); e.target.classList.add("sel"); drawEvent(); } };
+$("#map").onclick = (e) => { if (e.target.dataset.i) { S.sel = S.events[+e.target.dataset.i]; drawEvent(); } };
 
 /* ---------- damage assessment ---------- */
 const PAIRS = [
@@ -162,38 +244,65 @@ function drawRisk() {
 }
 $("#rf").oninput = drawRisk; $("#rf").onsubmit = (e) => e.preventDefault();
 const SAMPLE = [["B-101", "Mud and stone", 3, 1, 0.5, 45, 3, 20], ["B-102", "Reinforced concrete", 0.4, 0, 0, 8, 4, 42], ["B-103", "Adobe", 2.4, 1, 0.2, 60, 2, 15], ["B-104", "Cement and brick", 1.5, 0.5, 0, 15, 2, 19], ["B-105", "Timber", 1.2, 0.5, 0.2, 25, 2, 16], ["B-106", "Mud and stone", 3, 1, 0.5, 12, 2, 16], ["B-107", "Cement and brick", 1.5, 0.5, 0.5, 35, 3, 27], ["B-108", "Reinforced concrete", 0.4, 0, 0, 20, 3, 30]];
-$("#csv").onclick = () => {
-  S.risk = SAMPLE.map(([id, m, mat, fnd, roof, age, fl, ht]) => ({ id, m, age, fl, ht, r: score({ mat, fnd, roof, age, fl, ht }) }));
-  const rows = [["building", "structure", "age", "floors_before", "height_before_ft", "grade", "height_after_ft", "floors_after"], ...S.risk.map((b) => [b.id, b.m, b.age, b.fl, b.ht, b.r.g, b.r.ht, b.r.fl])], href = "data:text/csv;charset=utf-8," + encodeURIComponent(rows.map((r) => r.join(",")).join("\n"));
-  $("#rt").hidden = false; $("#rt").innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:8px"><h3>Sample buildings</h3><a class="btn" download="building-risk-sample.csv" href="${href}">Download CSV</a></div><div class="scroll"><table><thead><tr><th>Building</th><th>Structure</th><th class="n">Age</th><th>Damage grade</th><th class="n">Height after</th><th class="n">Floors after</th></tr></thead><tbody>${S.risk.map((b) => `<tr><td>${b.id}</td><td>${b.m}</td><td class="n">${b.age}</td><td>${chip(b.r.g)}</td><td class="n">${b.r.ht} of ${b.ht} ft</td><td class="n">${b.r.fl} of ${b.fl}</td></tr>`).join("")}</tbody></table></div>`;
-  $("#rt").scrollIntoView({ block: "nearest" });
+const cell = (v) => (/[",\n]/.test(v) ? '"' + String(v).replace(/"/g, '""') + '"' : v), csvHref = (rows) => "data:text/csv;charset=utf-8," + encodeURIComponent(rows.map((r) => r.map(cell).join(",")).join("\n"));
+function scoreAll(list, title) {
+  S.risk = list.map((b) => ({ ...b, r: score(b) })); S.riskOf = title;
+  const rows = [["building", "structure", "age", "floors_before", "height_before_ft", "grade", "height_after_ft", "floors_after"], ...S.risk.map((b) => [b.id, b.m, b.age, b.fl, b.ht, b.r.g, b.r.ht, b.r.fl])];
+  $("#rt").hidden = false; $("#rt").innerHTML = `<div class="row" style="justify-content:space-between;margin-bottom:8px"><h3>${title}</h3><a class="btn" download="building-risk.csv" href="${csvHref(rows)}">Download CSV</a></div><div class="scroll"><table><thead><tr><th>Building</th><th>Structure</th><th class="n">Age</th><th>Damage grade</th><th class="n">Height after</th><th class="n">Floors after</th></tr></thead><tbody>${S.risk.map((b) => `<tr><td>${esc(b.id)}</td><td>${esc(b.m)}</td><td class="n">${b.age}</td><td>${chip(b.r.g)}</td><td class="n">${b.r.ht} of ${b.ht} ft</td><td class="n">${b.r.fl} of ${b.fl}</td></tr>`).join("")}</tbody></table></div>`;
+}
+const sample = () => scoreAll(SAMPLE.map(([id, m, mat, fnd, roof, age, fl, ht]) => ({ id, m, mat, fnd, roof, age, fl, ht })), "Sample buildings");
+$("#csv").onclick = () => { sample(); $("#rt").scrollIntoView({ block: "nearest" }); };
+/* building file: building,structure,foundation,roof,age,floors,height_ft */
+const HEAD = ["building", "structure", "foundation", "roof", "age", "floors", "height_ft"];
+$("#btpl").href = csvHref([HEAD, ["A-1", "Mud and stone", "Mud", "Heavy tile", 40, 2, 17], ["A-2", "Reinforced concrete", "Concrete", "Concrete", 10, 5, 52], ["A-3", "Cement and brick", "Cement and stone", "Timber", 25, 3, 28]]);
+const pick = (t, a) => { const h = a.find(([k]) => k.test(t)); return h ? h[1] : null; };
+function readBuildings(text) {
+  const [h, ...rows] = text.replace(/^\ufeff/, "").split(/\r?\n/).filter((l) => l.trim()).map((l) => l.split(/[,;]/).map((c) => c.trim().replace(/^"|"$/g, "")));
+  if (!h) return "The file is empty."; const at = HEAD.map((k) => h.findIndex((c) => c.toLowerCase() === k)), miss = HEAD.filter((_, i) => at[i] < 0);
+  if (miss.length) return "Missing column: " + miss.join(", ") + ".";
+  const out = [];
+  for (const [n, r] of rows.slice(0, 200).entries()) {
+    const [id, m, f, ro, age, fl, ht] = at.map((i) => r[i] || ""), mat = pick(m, [[/concrete/i, 0.4], [/timber|wood/i, 1.2], [/cement|brick/i, 1.5], [/adobe/i, 2.4], [/mud|stone/i, 3]]);
+    if (mat == null || age === "" || !(+age >= 0) || !(+fl >= 1) || !(+ht > 0)) return `Line ${n + 2} is not clear. Check its structure, age, floors and height.`;
+    out.push({ id: id.slice(0, 30), m: m.slice(0, 40), mat, fnd: pick(f, [[/concrete/i, 0], [/cement/i, 0.5]]) ?? 1, roof: pick(ro, [[/concrete/i, 0], [/bamboo|timber|light/i, 0.2]]) ?? 0.5, age: +age, fl: Math.round(+fl), ht: +ht });
+  }
+  return out.length ? out : "The file has no buildings.";
+}
+$("#bcsv").onchange = (e) => ($("#bname").textContent = e.target.files[0] ? e.target.files[0].name : "Upload");
+$("#bf").onsubmit = async (e) => {
+  e.preventDefault(); const f = $("#bcsv").files[0];
+  if (f) { const r = f.size > 1e6 ? "The file is larger than 1 MB." : readBuildings(await f.text()); if (typeof r === "string") { $("#bmsg").textContent = r; return; } scoreAll(r, "Your buildings"); } else sample();
+  location.hash = "risk"; setTimeout(() => $("#rt").scrollIntoView({ block: "center" }), 60);
 };
 
 /* ---------- magnitude range from nearby events ---------- */
-const CITY = [["Tokyo", 139.7, 35.7], ["Kathmandu", 85.3, 27.7], ["Istanbul", 29, 41], ["Cairo", 31.2, 30], ["San Francisco", -122.4, 37.8], ["Santiago", -70.7, -33.4]];
+const CITY = [["Tokyo", 139.7, 35.7], ["Kathmandu", 85.3, 27.7], ["Istanbul", 29, 41], ["Cairo", 31.2, 30], ["San Francisco", -122.4, 37.8], ["Santiago", -70.7, -33.4], ["Athens", 23.7, 38], ["Jakarta", 106.8, -6.2], ["Manila", 121, 14.6], ["Mexico City", -99.1, 19.4], ["Lima", -77, -12], ["Wellington", 174.8, -41.3]];
 $("#cities").innerHTML = CITY.map((c, i) => `<button class="btn" data-c="${i}">${c[0]}</button>`).join("");
 const km = (a, b, c, d) => { const r = Math.PI / 180, h = Math.sin(((d - b) * r) / 2) ** 2 + Math.cos(b * r) * Math.cos(d * r) * Math.sin(((c - a) * r) / 2) ** 2; return 12742 * Math.asin(Math.sqrt(h)); };
 function pickPlace(x, y, name) {
   const R = 1000, near = S.events.filter((e) => km(x, y, e.lon, e.lat) < R), rows = BANDS.map(([k, lo, hi]) => [k, near.filter((e) => e.mag >= lo && e.mag < hi).length]), best = rows.reduce((a, r) => (r[1] > a[1] ? r : a));
   const deps = near.map((e) => e.dep).sort((a, b) => a - b), max = near.reduce((a, e) => Math.max(a, e.mag), 0);
   S.place = { name: name || `${y.toFixed(1)}, ${x.toFixed(1)}`, n: near.length, best, max };
-  $("#map2").innerHTML = `<path class="land" d="${LAND}"/>${dots(near)}<circle class="pin" style="fill:none" cx="${x + 180}" cy="${90 - y}" r="5"/>`;
+  $("#map2").innerHTML = `${DOTS}${dots(near)}<circle class="pin" style="fill:none" cx="${x + 180}" cy="${MY(y)}" r="5"/>`;
   $("#mo").innerHTML = `<p class="mut sm">Within 1,000 km, last 30 days</p><h3 style="font-size:20px;margin:2px 0 10px">${esc(S.place.name)}</h3>` + (near.length ? `<p>Most common range: <b>${best[0]}</b>, in ${best[1]} of ${near.length} events.</p><div class="bars">${bars(rows, best[1])}</div><dl style="margin-top:16px"><dt>Strongest</dt><dd>M ${max.toFixed(1)}</dd><dt>Typical depth</dt><dd>${Math.round(deps[deps.length >> 1])} km</dd></dl>` : "<p>No events of magnitude 2.5 or above were recorded near here in the last 30 days.</p>");
 }
 $("#cities").onclick = (e) => { const c = CITY[e.target.dataset.c]; if (c) pickPlace(c[1], c[2], c[0]); };
-$("#map2").onclick = (e) => { const m = $("#map2"), p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.getScreenCTM().inverse()); pickPlace(p.x - 180, 90 - p.y); };
+$("#map2").onclick = (e) => { const m = $("#map2"), p = new DOMPoint(e.clientX, e.clientY).matrixTransform(m.getScreenCTM().inverse()); pickPlace(p.x - 180, LATY(p.y)); };
+
+$("#cl").innerHTML = CITY.map((c) => `<option value="${c[0]}">`).join("");
+$("#pf").onsubmit = (e) => { e.preventDefault(); const q = $("#place").value.trim().toLowerCase(), c = q && CITY.find((x) => x[0].toLowerCase().startsWith(q)); if (c) { $("#pm").textContent = "Not for emergency use"; pickPlace(c[1], c[2], c[0]); location.hash = "magnitude"; } else $("#pm").textContent = "Try one of these: " + CITY.map((x) => x[0]).join(", ") + "."; };
 
 /* ---------- report ---------- */
 function drawReport() {
   const e = S.sel, done = S.ran && S.pair === 0, g = S.risk && [1, 2, 3].map((k) => S.risk.filter((b) => b.r.g === k).length);
   const need = (t, h, l) => `<p class="mut">${t} <a class="noprint" href="#${h}">${l}</a></p>`;
   $("#rep").innerHTML = `<div><p class="mut sm">Prototype report, ${when(Date.now())} UTC</p><h2>Situation report</h2></div>
-  <div><h3>1. Event</h3>${e ? `<p><b>M ${e.mag.toFixed(1)}, ${esc(e.place)}</b></p><p class="mut">${when(e.time)} UTC, ${Math.round(e.dep)} km deep. Source: USGS${S.live ? "" : " (saved data)"}.</p>` : need("No event chosen yet.", "monitor", "Open the live monitor")}</div>
-  <div><h3>2. Damage from satellite images</h3>${done ? `<div class="grid g2"><div class="zones" role="img" aria-label="Areas marked destroyed in each of nine zones">${ZONES.map((z) => `<i style="background:rgba(194,24,127,${z.d ? 0.3 + (0.45 * z.d) / PRIORITY[0].d : 0})">${z.d || ""}</i>`).join("")}</div><div><p><b>${nDest.length}</b> areas marked destroyed and <b>${nNone.length}</b> with no damage. About <b>${destShare}%</b> of building area is lost.</p><p class="mut sm" style="margin-top:8px">Sample imagery of a wildfire neighbourhood from xBD. It does not show the event above.</p></div></div><h3 style="margin-top:20px">3. Where to go first</h3><table><thead><tr><th>Priority</th><th>Zone</th><th class="n">Destroyed areas</th><th class="n">All areas</th></tr></thead><tbody>${PRIORITY.map((z, i) => `<tr><td>${i + 1}</td><td>${z.name}</td><td class="n">${z.d}</td><td class="n">${z.all}</td></tr>`).join("")}</tbody></table>` : need("No damage map yet.", "damage", "Run the wildfire assessment")}</div>
-  <div><h3>4. Building risk</h3>${g ? `<p>${S.risk.length} sample buildings: ${g[0]} in grade 1, ${g[1]} in grade 2, ${g[2]} in grade 3.</p><p class="mut">Inspect first: ${S.risk.filter((b) => b.r.g === 3).map((b) => b.id).join(", ") || "none"}. Demonstration rules.</p>` : need("No buildings scored yet.", "risk", "Score the sample buildings")}</div>
+  <div><h3>1. Event</h3>${e ? `<p><b>M ${e.mag.toFixed(1)}, ${esc(e.place)}</b></p><p class="mut">${when(e.time)} UTC, ${Math.round(e.dep)} km deep. Source: USGS${S.live ? "" : " (saved data)"}.</p>` : need("No event chosen yet.", "monitor", "Open the dashboard")}</div>
+  <div><h3>2. Damage from satellite images</h3>${done ? `<div class="grid g2"><div class="zones" role="img" aria-label="Areas marked destroyed in each of nine zones">${ZONES.map((z) => `<i style="background:rgba(224,51,156,${z.d ? 0.3 + (0.45 * z.d) / PRIORITY[0].d : 0})">${z.d || ""}</i>`).join("")}</div><div><p><b>${nDest.length}</b> areas marked destroyed and <b>${nNone.length}</b> with no damage. About <b>${destShare}%</b> of building area is lost.</p><p class="mut sm" style="margin-top:8px">Sample imagery of a wildfire neighbourhood from xBD. It does not show the event above.</p></div></div><h3 style="margin-top:20px">3. Where to go first</h3><table><thead><tr><th>Priority</th><th>Zone</th><th class="n">Destroyed areas</th><th class="n">All areas</th></tr></thead><tbody>${PRIORITY.map((z, i) => `<tr><td>${i + 1}</td><td>${z.name}</td><td class="n">${z.d}</td><td class="n">${z.all}</td></tr>`).join("")}</tbody></table>` : need("No damage map yet.", "damage", "Run the wildfire assessment")}</div>
+  <div><h3>4. Building risk</h3>${g ? `<p>${S.risk.length} ${S.riskOf === "Your buildings" ? "buildings from your file" : "sample buildings"}: ${g[0]} in grade 1, ${g[1]} in grade 2, ${g[2]} in grade 3.</p><p class="mut">Inspect first: ${esc(S.risk.filter((b) => b.r.g === 3).map((b) => b.id).join(", ")) || "none"}. Demonstration rules.</p>` : need("No buildings scored yet.", "risk", "Score the sample buildings")}</div>
   <div><h3>5. Recent activity nearby</h3>${S.place ? (S.place.n ? `<p>${esc(S.place.name)}: ${S.place.n} events within 1,000 km in 30 days, mostly magnitude ${S.place.best[0]}. Strongest M ${S.place.max.toFixed(1)}.</p>` : `<p>${esc(S.place.name)}: no recent events nearby.</p>`) : ""}</div>
   <p class="mut sm">A model prediction helps decide where to look first. People on the ground confirm the damage.</p>`;
 }
 
 if (new URLSearchParams(location.search).has("demo")) { S.ran = true; S.mode = 1; } // ?demo opens the finished assessment
-drawDamage(); layer("c5"); drawRisk(); go(); load();
+serve(0); drawDamage(); layer("c5"); drawRisk(); go(); load();

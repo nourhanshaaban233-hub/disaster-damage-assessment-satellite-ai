@@ -56,17 +56,20 @@ The figures come from the final presentation. The best saved checkpoint (epoch 2
 
 ## Interactive prototype
 
+The demo follows our team's original **DISASTOMETER** screen design, with live earthquakes and sample data.
+
 <p align="center">
-  <a href="https://nourhanshaaban233-hub.github.io/disaster-damage-assessment-satellite-ai/prototype/?demo#damage"><img src="assets/platform-damage-assessment.png" width="49%" alt="Damage assessment page with a before and after slider"></a>
-  <a href="https://nourhanshaaban233-hub.github.io/disaster-damage-assessment-satellite-ai/prototype/#model"><img src="assets/platform-model-explorer.png" width="49%" alt="Clickable layer by layer view of the Siamese U-Net"></a>
+  <a href="https://nourhanshaaban233-hub.github.io/disaster-damage-assessment-satellite-ai/prototype/"><img src="assets/platform-home.png" width="49%" alt="DISASTOMETER home page with a dotted world map"></a>
+  <a href="https://nourhanshaaban233-hub.github.io/disaster-damage-assessment-satellite-ai/prototype/?demo#damage"><img src="assets/platform-damage.png" width="49%" alt="Damage assessment page with a before and after slider"></a>
 </p>
 <p align="center">
-  <a href="https://nourhanshaaban233-hub.github.io/disaster-damage-assessment-satellite-ai/prototype/#monitor"><img src="assets/platform-live-monitor.png" width="70%" alt="Live earthquake map"></a>
+  <a href="https://nourhanshaaban233-hub.github.io/disaster-damage-assessment-satellite-ai/prototype/#monitor"><img src="assets/platform-dashboard.png" width="49%" alt="Dashboard with a live earthquake map and the strongest events"></a>
+  <a href="https://nourhanshaaban233-hub.github.io/disaster-damage-assessment-satellite-ai/prototype/#model"><img src="assets/platform-model.png" width="49%" alt="Clickable layer by layer view of the Siamese U-Net"></a>
 </p>
 
 | Page | Real or demonstration |
 |---|---|
-| [Live monitor](https://nourhanshaaban233-hub.github.io/disaster-damage-assessment-satellite-ai/prototype/#monitor) | Live USGS data |
+| [Dashboard](https://nourhanshaaban233-hub.github.io/disaster-damage-assessment-satellite-ai/prototype/#monitor) | Live USGS data; the monthly charts use saved USGS counts |
 | [Damage assessment](https://nourhanshaaban233-hub.github.io/disaster-damage-assessment-satellite-ai/prototype/?demo#damage) | Real prediction saved from the trained model; new uploads are not scored |
 | [Inside the model](https://nourhanshaaban233-hub.github.io/disaster-damage-assessment-satellite-ai/prototype/#model) | Real layer shapes and parameter counts, measured from the code |
 | [Building risk](https://nourhanshaaban233-hub.github.io/disaster-damage-assessment-satellite-ai/prototype/#risk) and [magnitude range](https://nourhanshaaban233-hub.github.io/disaster-damage-assessment-satellite-ai/prototype/#magnitude) | Simple demonstration rules, labelled on the page |
